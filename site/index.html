@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nginx Demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0;
+           display: grid; place-items: center; min-height: 100vh; margin: 0; }
+    main { text-align: center; }
+    h1 { font-size: 2.5rem; margin: 0 0 .5rem; }
+    .box { margin-top: 1.5rem; padding: 1rem 2rem; border-radius: .75rem;
+           background: #1e293b; font-size: 1.25rem; }
+    code { color: #38bdf8; font-size: 1.5rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Xin chào từ Nginx 👋</h1>
+    <p>Cùng một trang web, chạy bằng Linux, Docker và Kubernetes.</p>
+    <div class="box">Được phục vụ bởi: <code id="who">...</code></div>
+  </main>
+  <script>
+    fetch('/whoami').then(r => r.text()).then(t => { document.getElementById('who').textContent = t.trim(); });
+  </script>
+</body>
+</html>

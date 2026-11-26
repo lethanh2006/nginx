@@ -1,0 +1,16 @@
+1.tìm hiểu linux . tìm hiểu kỹ các lệnh 
+-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8081/   
+-access_log /var/log/nginx/nginx-demo.access.log;
+-error_log  /var/log/nginx/nginx-demo.error.log;
+-sao lại tạo thư mục ở /etc/nginx/conf.d/nginx-demo.conf
+-sudo nginx -t  
+-ss -ltn | grep 8081 
+-sudo tail -n 3 /var/log/nginx/nginx-demo.access.log
+2.khi chạy nginx trenn linux thì bản chất chạy như nào khởi động dạng gì 
+khác gì so với docker  
+3.tìm hiểu docker 
+-docker compose -f 02-docker/compose.yaml up -d --build
+-so sánh docker compose vs docker run 
+4.tìm hiểu k8s 
+-tìm hiểu về node,pod trong k8s 
+-làm thế nào truy cập pod 

@@ -1,0 +1,9 @@
+name: nginx-demo
+services:
+  nginx:
+    build:
+      context: ..
+      dockerfile: 02-docker/Dockerfile
+    image: nginx-demo:1.0
+    ports:
+      - "127.0.0.1:8082:80"   # cổng 8082 trên máy -> cổng 80 trong container

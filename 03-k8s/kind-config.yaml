@@ -1,0 +1,8 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane          # một node duy nhất, vừa điều khiển vừa chạy ứng dụng
+    extraPortMappings:
+      - containerPort: 30083     # NodePort của Service trong cụm
+        hostPort: 8083           # cổng trên máy Mint
+        listenAddress: "127.0.0.1"

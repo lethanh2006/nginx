@@ -1,0 +1,10 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane          # node điều khiển (có taint nên không chạy Pod ứng dụng)
+    extraPortMappings:
+      - containerPort: 30083     # NodePort của Service (cùng manifests với bài 3)
+        hostPort: 8084           # cổng trên máy: 8084 để không trùng 8083 của bài 3
+        listenAddress: "127.0.0.1"
+  - role: worker                 # node chạy Pod số 1
+  - role: worker                 # node chạy Pod số 2
