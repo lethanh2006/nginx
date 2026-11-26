@@ -13,32 +13,24 @@ Trên máy đang có hai cụm của bài lab:
 
 | Phần | Học gì | Mục |
 |---|---|---|
-| 1 | Vì sao cần K8s, các khái niệm | 1 – 3 |
-| 2 | **Node** là gì | 4 – 6 |
-| 3 | **Pod** là gì | 7 – 10 |
-| 4 | Triển khai: file YAML, lệnh `kind` và `kubectl` | 11 – 16 |
-| 5 | **Truy cập Pod** thế nào | 17 – 19 |
-| 6 | Tự phục hồi, so sánh Linux / Docker / K8s | 20 – 21 |
-| | Lỗi hay gặp, tự kiểm tra | 22 – 23 |
+| 1 | **Node**, **Pod** là gì, lồng vào nhau thế nào | 1 – 2 |
+| 2 | Node | 3 – 5 |
+| 3 | Pod | 6 – 9 |
+| 4 | **Truy cập Pod** thế nào | 10 – 12 |
+| 5 | Triển khai: file YAML, lệnh `kind` và `kubectl` | 13 – 18 |
+| 6 | So sánh 3 môi trường triển khai: Linux, Docker, K8s | 19 |
+| | Tự kiểm tra | 20 |
+| 7 | Kiến thức nền (đọc sau): vì sao cần K8s, tự phục hồi, lỗi hay gặp | 21 – 23 |
+
+**Học trước** mục 1 – 20: node, Pod, truy cập Pod là các câu trong note; triển khai và so sánh là phần lead cần xem. Phần 7 đọc sau.
 
 ---
 
-# Phần 1. Vì sao cần K8s, các khái niệm
+# Phần 1. Node, Pod là gì
 
 ---
 
-## 1. Docker còn thiếu gì, K8s làm gì
-
-| Docker một mình (LENH-DOCKER mục 14) | Kubernetes |
-|---|---|
-| Container bị xóa thì không ai tạo lại | Luôn giữ đúng số Pod đã khai báo. Thiếu là tạo bù |
-| Muốn 2 bản thì mỗi bản một cổng, không có địa chỉ chung | Một **Service** làm địa chỉ chung, tự chia request cho các Pod |
-| Mọi thứ nằm trên một máy | Một cụm gồm nhiều máy (node). Máy chết thì Pod được chuyển sang máy khác |
-| Ra lệnh từng bước: build, run, stop | **Khai báo** trạng thái mong muốn trong file YAML. K8s tự làm cho thực tế khớp với khai báo |
-
----
-
-## 2. Các khái niệm chính
+## 1. Các khái niệm chính
 
 | Từ | Nghĩa | Trong bài |
 |---|---|---|
@@ -59,7 +51,7 @@ Trên máy đang có hai cụm của bài lab:
 
 ---
 
-## 3. Mọi thứ lồng vào nhau thế nào
+## 2. Mọi thứ lồng vào nhau thế nào
 
 ```text
 Cụm nginx-multi
@@ -81,7 +73,7 @@ Deployment nginx-demo → ReplicaSet → giữ đủ 2 Pod
 
 ---
 
-## 4. `kubectl get nodes`
+## 3. `kubectl get nodes`
 
 | Phần | Nghĩa |
 |---|---|
@@ -102,7 +94,7 @@ nginx-multi-worker2         Ready      <none>          141m   v1.37.0
 | Cột | Nghĩa |
 |---|---|
 | `NAME` | Tên node |
-| `STATUS` | `Ready`: khỏe, nhận Pod được. `NotReady`: mất liên lạc. Ở đây `nginx-multi-worker` đang bị tắt (thử ở mục 20) |
+| `STATUS` | `Ready`: khỏe, nhận Pod được. `NotReady`: mất liên lạc. Ở đây `nginx-multi-worker` đang bị tắt (thử ở mục 22) |
 | `ROLES` | `control-plane` là bộ não. `<none>` là worker thường |
 | `AGE` | Có trong cụm bao lâu |
 | `VERSION` | Phiên bản Kubernetes trên node |
@@ -123,13 +115,13 @@ nginx-local-control-plane   Ready    172.26.0.3    Debian GNU/Linux 13 (trixie) 
 
 ---
 
-## 5. Node trong kind là container Docker
+## 4. Node trong kind là container Docker
 
 ### `docker ps --filter name=nginx-`
 
 | Phần | Nghĩa |
 |---|---|
-| `docker ps` | Liệt kê container đang chạy (LENH-DOCKER mục 7) |
+| `docker ps` | Liệt kê container đang chạy (LENH-DOCKER mục 12) |
 | `--filter name=nginx-` | Chỉ lấy container có tên chứa `nginx-` |
 
 ```text
@@ -143,16 +135,16 @@ nginx-demo-nginx-1          nginx-demo:1.0         Up 6 hours   127.0.0.1:8082->
 | Thấy gì | Nghĩa |
 |---|---|
 | Mỗi node là một container, image `kindest/node` | kind giả lập "nhiều máy" bằng nhiều container trên một máy thật |
-| `nginx-multi-worker` không có trong danh sách | Container node này đang tắt, nên node `NotReady` (mục 4) |
+| `nginx-multi-worker` không có trong danh sách | Container node này đang tắt, nên node `NotReady` (mục 3) |
 | `->6443/tcp` | Cổng 6443 là API server của cụm. `kubectl` gọi vào cổng này |
-| `127.0.0.1:8083->30083/tcp` | Cổng 8083 của máy chuyển vào cổng 30083 của node, tức NodePort của Service (mục 17) |
+| `127.0.0.1:8083->30083/tcp` | Cổng 8083 của máy chuyển vào cổng 30083 của node, tức NodePort của Service (mục 10) |
 | `nginx-demo-nginx-1` | Container của bài Docker, không thuộc cụm nào |
 
 Pod chạy **bên trong** container node. Vậy có hai tầng: container node (Docker quản lý) chứa container của Pod (containerd trong node quản lý).
 
 ---
 
-## 6. Trên một node có những gì
+## 5. Trên một node có những gì
 
 Xem các chương trình đang chạy trong node: `docker exec nginx-local-control-plane ps -eo comm`
 
@@ -171,7 +163,7 @@ Xem các Pod hệ thống: `kubectl get pods -n kube-system -o wide`
 | `kubelet` | Mọi node | "Quản đốc" của node: nhận việc từ API server, bảo containerd chạy container, báo cáo tình trạng |
 | `containerd` | Mọi node | Chạy container thật sự |
 | `kube-proxy` | Mọi node | Dựng luật chuyển tiếp để Service gửi được request tới Pod |
-| `coredns` | Pod trong cụm | Phân giải tên Service thành IP (mục 18) |
+| `coredns` | Pod trong cụm | Phân giải tên Service thành IP (mục 11) |
 | `kindnet` | Pod trong cụm | Mạng giữa các Pod (riêng của kind) |
 
 Control-plane và worker khác nhau:
@@ -188,20 +180,20 @@ Control-plane và worker khác nhau:
 
 ---
 
-## 7. Pod khác container thế nào
+## 6. Pod khác container thế nào
 
 | | Container | Pod |
 |---|---|---|
-| Là gì | Một tiến trình được tách riêng (LENH-DOCKER mục 1) | Cái vỏ bọc một hoặc vài container |
+| Là gì | Một tiến trình được tách riêng (LENH-DOCKER mục 8) | Cái vỏ bọc một hoặc vài container |
 | IP | | **Một IP cho cả Pod**. Các container trong cùng Pod gọi nhau qua `localhost` |
 | K8s quản lý trực tiếp | Không | Có. K8s tạo, xóa, chuyển **Pod**, không làm việc lẻ với container |
 | Bài này | Container `nginx` | Mỗi Pod chỉ có 1 container `nginx` |
 
-Pod là **đồ dùng một lần**: chết hoặc bị xóa thì không sửa lại mà tạo Pod mới, với tên mới và IP mới. Vì vậy không ai gọi thẳng vào Pod (mục 17).
+Pod là **đồ dùng một lần**: chết hoặc bị xóa thì không sửa lại mà tạo Pod mới, với tên mới và IP mới. Vì vậy không ai gọi thẳng vào Pod (mục 10).
 
 ---
 
-## 8. `kubectl get pods -o wide`
+## 7. `kubectl get pods -o wide`
 
 | Phần | Nghĩa |
 |---|---|
@@ -238,7 +230,7 @@ Tên Pod `nginx-demo-68b554c7c6-ctw89`:
 
 ---
 
-## 9. `kubectl describe pod nginx-demo-565c6ddc5b-8r4w8`
+## 8. `kubectl describe pod nginx-demo-565c6ddc5b-8r4w8`
 
 | Phần | Nghĩa |
 |---|---|
@@ -273,7 +265,7 @@ Pod lỗi thì **luôn xem phần `Events` ở cuối** trước tiên: lỗi t�
 
 ---
 
-## 10. Xem log và vào trong Pod
+## 9. Xem log và vào trong Pod
 
 ### `kubectl logs nginx-demo-565c6ddc5b-8r4w8 --tail 2`
 
@@ -290,8 +282,8 @@ Pod lỗi thì **luôn xem phần `Events` ở cuối** trước tiên: lỗi t�
 
 | Phần | Nghĩa |
 |---|---|
-| `10.244.0.1` | Request gửi từ node (thử ở mục 17, cách 6) |
-| `127.0.0.1` | Request đi qua `port-forward` (mục 17, cách 2): nó vào Pod từ chính bên trong Pod |
+| `10.244.0.1` | Request gửi từ node (thử ở mục 10, cách 6) |
+| `127.0.0.1` | Request đi qua `port-forward` (mục 10, cách 2): nó vào Pod từ chính bên trong Pod |
 | `28` | `nginx-demo-565c6ddc5b-8r4w8` (27 ký tự) + xuống dòng |
 
 ### `kubectl exec nginx-demo-565c6ddc5b-8r4w8 -- hostname`
@@ -307,11 +299,128 @@ Vào hẳn shell: `kubectl exec -it deploy/nginx-demo -- sh`, gõ `exit` để r
 
 ---
 
-# Phần 4. Triển khai
+# Phần 4. Truy cập Pod thế nào
 
 ---
 
-## 11. `03-k8s/kind-config.yaml`: từng dòng
+## 10. Sáu cách, thử thật trên cụm `nginx-local`
+
+Pod lúc thử: `nginx-demo-565c6ddc5b-8r4w8`, IP `10.244.0.14`. Mỗi cách đều gọi `/whoami`, Pod trả về tên của nó.
+
+### Cách 1: qua cổng trên máy (NodePort): `curl http://127.0.0.1:8083/whoami`
+
+Kết quả: `nginx-demo-565c6ddc5b-8r4w8`. Đây là cách bài lab dùng.
+
+Đường đi của request:
+
+```text
+curl 127.0.0.1:8083 (máy thật)
+  → Docker chuyển vào container node nginx-local-control-plane, cổng 30083   (extraPortMappings, mục 13)
+  → NodePort 30083 của Service nginx-demo                                    (kube-proxy, mục 15)
+  → một Pod có nhãn app=nginx-demo, cổng 80
+  → Nginx trả về tên Pod
+```
+
+### Cách 2: `kubectl port-forward pod/nginx-demo-565c6ddc5b-8r4w8 8090:80`
+
+| Phần | Nghĩa |
+|---|---|
+| `port-forward` | Mở một "đường hầm" từ máy vào Pod, đi qua API server |
+| `pod/<tên>` | Tới Pod nào |
+| `8090:80` | Cổng 8090 trên máy → cổng 80 trong Pod |
+
+```text
+Forwarding from 127.0.0.1:8090 -> 80
+Forwarding from [::1]:8090 -> 80
+Handling connection for 8090
+```
+
+| Dòng | Nghĩa |
+|---|---|
+| `Forwarding from 127.0.0.1:8090 -> 80` | Đường hầm đã mở, gọi `http://127.0.0.1:8090` được |
+| `[::1]:8090` | Như trên, cho IPv6 |
+| `Handling connection for 8090` | Có một request vừa đi qua |
+
+Lệnh đứng đó tới khi `Ctrl+C`. Dùng để **gỡ lỗi**, không dùng cho người dùng thật.
+
+### Cách 3: `kubectl port-forward svc/nginx-demo 8091:80`
+
+Giống cách 2 nhưng ghi Service, không cần biết tên Pod. Lưu ý: kubectl tự chọn **một** Pod phía sau Service rồi nối thẳng vào Pod đó, **không** chia đều request. Pod đó chết thì đường hầm đứt, phải chạy lại lệnh.
+
+### Cách 4: vào trong Pod: `kubectl exec nginx-demo-565c6ddc5b-8r4w8 -- hostname`
+
+Kết quả: `nginx-demo-565c6ddc5b-8r4w8`. Không phải gọi qua mạng mà chạy lệnh ngay trong Pod (mục 9).
+
+### Cách 5: từ Pod khác, gọi bằng tên Service
+
+`kubectl exec nginx-demo-565c6ddc5b-8r4w8 -- curl -s http://nginx-demo/whoami`
+
+| Phần | Nghĩa |
+|---|---|
+| `curl -s http://nginx-demo/whoami` | Chạy trong Pod: gọi Service bằng **tên** `nginx-demo` |
+
+Kết quả: `nginx-demo-565c6ddc5b-8r4w8`. Tên đầy đủ `nginx-demo.default.svc.cluster.local` (`<service>.<namespace>.svc.cluster.local`) cũng cho cùng kết quả. coredns đổi tên này thành IP của Service. Đây là cách **các ứng dụng trong cụm gọi nhau**.
+
+### Cách 6: gọi thẳng IP của Pod hoặc IP của Service
+
+| Gọi từ | Lệnh | Kết quả |
+|---|---|---|
+| Máy thật | `curl -s --max-time 3 http://10.244.0.14/whoami` | Không tới được: hết 3 giây, curl thoát mã `28` (hết giờ) |
+| Bên trong node | `docker exec nginx-local-control-plane curl -s http://10.244.0.14/whoami` | `nginx-demo-565c6ddc5b-8r4w8` |
+| Bên trong node, IP Service | `docker exec nginx-local-control-plane curl -s http://10.96.164.125/whoami` | `nginx-demo-565c6ddc5b-8r4w8` |
+
+| Phần | Nghĩa |
+|---|---|
+| `--max-time 3` | Chờ tối đa 3 giây |
+| `docker exec nginx-local-control-plane curl …` | Chạy `curl` bên trong container node, tức đứng "trong cụm" |
+
+IP Pod và IP Service **chỉ dùng được trong cụm**. Riêng IP Pod còn **đổi** mỗi khi Pod được tạo lại, nên không bao giờ dùng IP Pod làm địa chỉ cố định.
+
+---
+
+## 11. Tóm tắt: dùng cách nào khi nào
+
+| Cách | Gọi từ đâu | Dùng khi | Địa chỉ có đổi không |
+|---|---|---|---|
+| 1. NodePort qua cổng máy | Ngoài cụm | Người dùng, demo | Không |
+| 2. `port-forward pod/…` | Máy chạy kubectl | Gỡ lỗi đúng một Pod | Pod chết là mất |
+| 3. `port-forward svc/…` | Máy chạy kubectl | Gỡ lỗi nhanh, không cần biết tên Pod | Không |
+| 4. `kubectl exec` | Bên trong Pod | Xem file, chạy lệnh trong Pod | |
+| 5. Tên Service (`http://nginx-demo`) | Pod khác trong cụm | Các ứng dụng gọi nhau | Không |
+| 6. IP Pod | Trong cụm | Gần như không bao giờ | **Đổi** khi Pod tạo lại |
+
+Trên cloud còn có Service kiểu `LoadBalancer` (cấp IP công cộng) và Ingress (dùng tên miền). Bài này chưa dùng.
+
+---
+
+## 12. Service đang gửi request tới Pod nào
+
+### `kubectl get endpointslices -l kubernetes.io/service-name=nginx-demo`
+
+| Phần | Nghĩa |
+|---|---|
+| `endpointslices` | Danh sách địa chỉ thật (IP Pod) phía sau một Service |
+| `-l kubernetes.io/service-name=nginx-demo` | Chỉ lấy của Service `nginx-demo` |
+
+```text
+NAME               ADDRESSTYPE   PORTS   ENDPOINTS     AGE
+nginx-demo-7v5pk   IPv4          80      10.244.0.14   5h42m
+```
+
+| Cột | Nghĩa |
+|---|---|
+| `ENDPOINTS` | IP các Pod đang nhận request. Ở đây đúng IP của Pod duy nhất |
+| `PORTS` | Cổng trên Pod |
+
+Trống thì nghĩa là Service không tìm được Pod nào: kiểm tra `selector` của Service có khớp nhãn Pod không, và Pod đã `Running` chưa.
+
+---
+
+# Phần 5. Triển khai
+
+---
+
+## 13. `03-k8s/kind-config.yaml`: từng dòng
 
 ```yaml
 kind: Cluster
@@ -339,7 +448,7 @@ Bài 4 (`04-k8s-multinode/kind-config.yaml`) giống vậy, đổi `hostPort: 80
 
 ---
 
-## 12. `03-k8s/manifests/deployment.yaml`: từng dòng
+## 14. `03-k8s/manifests/deployment.yaml`: từng dòng
 
 ```yaml
 apiVersion: apps/v1
@@ -382,7 +491,7 @@ spec:
 
 ---
 
-## 13. `03-k8s/manifests/service.yaml`: từng dòng
+## 15. `03-k8s/manifests/service.yaml`: từng dòng
 
 ```yaml
 apiVersion: v1
@@ -429,18 +538,18 @@ nginx-demo   NodePort   10.96.164.125   <none>        80:30083/TCP   5h43m
 
 ---
 
-## 14. Lệnh `kind`
+## 16. Lệnh `kind`
 
 | Lệnh | Từng phần |
 |---|---|
-| `kind create cluster --name nginx-local --config 03-k8s/kind-config.yaml` | `create cluster`: tạo cụm. `--name`: tên cụm. `--config`: file cấu hình (mục 11). Thiếu `--config` thì không có cổng 8083 |
+| `kind create cluster --name nginx-local --config 03-k8s/kind-config.yaml` | `create cluster`: tạo cụm. `--name`: tên cụm. `--config`: file cấu hình (mục 13). Thiếu `--config` thì không có cổng 8083 |
 | `kind load docker-image nginx-demo:1.0 --name nginx-local` | `load docker-image`: chép image từ Docker của máy vào **bên trong các node** của cụm. Cần vì node có kho image riêng, không thấy image của Docker máy |
 | `kind get clusters` | Liệt kê cụm. Máy này: `nginx-local`, `nginx-multi`, `nrapp` |
 | `kind delete cluster --name nginx-local` | Xóa cụm (xóa các container node) |
 
 ---
 
-## 15. `kubectl` nói chuyện với cụm nào
+## 17. `kubectl` nói chuyện với cụm nào
 
 Máy có nhiều cụm, nên phải biết `kubectl` đang trỏ vào cụm nào.
 
@@ -455,7 +564,7 @@ Tên context của kind là `kind-<tên cụm>`. Thông tin này lưu trong `~/.
 
 ---
 
-## 16. Các lệnh `kubectl` dùng hằng ngày
+## 18. Các lệnh `kubectl` dùng hằng ngày
 
 | Lệnh | Từng phần |
 |---|---|
@@ -489,128 +598,60 @@ pod/nginx-demo-565c6ddc5b-8r4w8   1/1     Running   0          4h37m
 
 ---
 
-# Phần 5. Truy cập Pod thế nào
+# Phần 6. So sánh 3 môi trường triển khai
 
 ---
 
-## 17. Sáu cách, thử thật trên cụm `nginx-local`
+## 19. So sánh Linux, Docker, Kubernetes
 
-Pod lúc thử: `nginx-demo-565c6ddc5b-8r4w8`, IP `10.244.0.14`. Mỗi cách đều gọi `/whoami`, Pod trả về tên của nó.
-
-### Cách 1: qua cổng trên máy (NodePort): `curl http://127.0.0.1:8083/whoami`
-
-Kết quả: `nginx-demo-565c6ddc5b-8r4w8`. Đây là cách bài lab dùng.
-
-Đường đi của request:
-
-```text
-curl 127.0.0.1:8083 (máy thật)
-  → Docker chuyển vào container node nginx-local-control-plane, cổng 30083   (extraPortMappings, mục 11)
-  → NodePort 30083 của Service nginx-demo                                    (kube-proxy, mục 13)
-  → một Pod có nhãn app=nginx-demo, cổng 80
-  → Nginx trả về tên Pod
-```
-
-### Cách 2: `kubectl port-forward pod/nginx-demo-565c6ddc5b-8r4w8 8090:80`
-
-| Phần | Nghĩa |
-|---|---|
-| `port-forward` | Mở một "đường hầm" từ máy vào Pod, đi qua API server |
-| `pod/<tên>` | Tới Pod nào |
-| `8090:80` | Cổng 8090 trên máy → cổng 80 trong Pod |
-
-```text
-Forwarding from 127.0.0.1:8090 -> 80
-Forwarding from [::1]:8090 -> 80
-Handling connection for 8090
-```
-
-| Dòng | Nghĩa |
-|---|---|
-| `Forwarding from 127.0.0.1:8090 -> 80` | Đường hầm đã mở, gọi `http://127.0.0.1:8090` được |
-| `[::1]:8090` | Như trên, cho IPv6 |
-| `Handling connection for 8090` | Có một request vừa đi qua |
-
-Lệnh đứng đó tới khi `Ctrl+C`. Dùng để **gỡ lỗi**, không dùng cho người dùng thật.
-
-### Cách 3: `kubectl port-forward svc/nginx-demo 8091:80`
-
-Giống cách 2 nhưng ghi Service, không cần biết tên Pod. Lưu ý: kubectl tự chọn **một** Pod phía sau Service rồi nối thẳng vào Pod đó, **không** chia đều request. Pod đó chết thì đường hầm đứt, phải chạy lại lệnh.
-
-### Cách 4: vào trong Pod: `kubectl exec nginx-demo-565c6ddc5b-8r4w8 -- hostname`
-
-Kết quả: `nginx-demo-565c6ddc5b-8r4w8`. Không phải gọi qua mạng mà chạy lệnh ngay trong Pod (mục 10).
-
-### Cách 5: từ Pod khác, gọi bằng tên Service
-
-`kubectl exec nginx-demo-565c6ddc5b-8r4w8 -- curl -s http://nginx-demo/whoami`
-
-| Phần | Nghĩa |
-|---|---|
-| `curl -s http://nginx-demo/whoami` | Chạy trong Pod: gọi Service bằng **tên** `nginx-demo` |
-
-Kết quả: `nginx-demo-565c6ddc5b-8r4w8`. Tên đầy đủ `nginx-demo.default.svc.cluster.local` (`<service>.<namespace>.svc.cluster.local`) cũng cho cùng kết quả. coredns đổi tên này thành IP của Service. Đây là cách **các ứng dụng trong cụm gọi nhau**.
-
-### Cách 6: gọi thẳng IP của Pod hoặc IP của Service
-
-| Gọi từ | Lệnh | Kết quả |
-|---|---|---|
-| Máy thật | `curl -s --max-time 3 http://10.244.0.14/whoami` | Không tới được: hết 3 giây, curl thoát mã `28` (hết giờ) |
-| Bên trong node | `docker exec nginx-local-control-plane curl -s http://10.244.0.14/whoami` | `nginx-demo-565c6ddc5b-8r4w8` |
-| Bên trong node, IP Service | `docker exec nginx-local-control-plane curl -s http://10.96.164.125/whoami` | `nginx-demo-565c6ddc5b-8r4w8` |
-
-| Phần | Nghĩa |
-|---|---|
-| `--max-time 3` | Chờ tối đa 3 giây |
-| `docker exec nginx-local-control-plane curl …` | Chạy `curl` bên trong container node, tức đứng "trong cụm" |
-
-IP Pod và IP Service **chỉ dùng được trong cụm**. Riêng IP Pod còn **đổi** mỗi khi Pod được tạo lại, nên không bao giờ dùng IP Pod làm địa chỉ cố định.
-
----
-
-## 18. Tóm tắt: dùng cách nào khi nào
-
-| Cách | Gọi từ đâu | Dùng khi | Địa chỉ có đổi không |
+| Tình huống | Linux (systemd) | Docker | Kubernetes |
 |---|---|---|---|
-| 1. NodePort qua cổng máy | Ngoài cụm | Người dùng, demo | Không |
-| 2. `port-forward pod/…` | Máy chạy kubectl | Gỡ lỗi đúng một Pod | Pod chết là mất |
-| 3. `port-forward svc/…` | Máy chạy kubectl | Gỡ lỗi nhanh, không cần biết tên Pod | Không |
-| 4. `kubectl exec` | Bên trong Pod | Xem file, chạy lệnh trong Pod | |
-| 5. Tên Service (`http://nginx-demo`) | Pod khác trong cụm | Các ứng dụng gọi nhau | Không |
-| 6. IP Pod | Trong cụm | Gần như không bao giờ | **Đổi** khi Pod tạo lại |
-
-Trên cloud còn có Service kiểu `LoadBalancer` (cấp IP công cộng) và Ingress (dùng tên miền). Bài này chưa dùng.
+| Ai trông chương trình | systemd | Docker | kubelet trên từng node, control-plane trông cả cụm |
+| Cách ra lệnh | `systemctl start` | `docker run` / `compose up` | Khai báo YAML, `kubectl apply` |
+| Nginx chết | Mặc định nằm im | Mặc định nằm im | Tự chạy lại container (có sẵn) |
+| Bị xóa | | Không ai tạo lại | Tạo Pod mới |
+| Thêm bản sao | Không | Tự chạy thêm, mỗi bản một cổng | `kubectl scale`, chung địa chỉ qua Service |
+| Máy chết | Dừng hết | Dừng hết | Chuyển Pod sang node khác (cần nhiều node) |
+| Địa chỉ truy cập | `127.0.0.1:8081` | `127.0.0.1:8082` | `127.0.0.1:8083` / `8084`, qua Service |
+| Phải học thêm | | Image, container, compose | Node, Pod, Deployment, Service, YAML, mạng trong cụm |
 
 ---
 
-## 19. Service đang gửi request tới Pod nào
+## 20. Tự kiểm tra
 
-### `kubectl get endpointslices -l kubernetes.io/service-name=nginx-demo`
+| Câu hỏi | Trả lời ngắn | Mục |
+|---|---|---|
+| Node là gì? | Một máy trong cụm. Control-plane là bộ não; worker chạy Pod. Trong kind, mỗi node là một container Docker | 1, 4, 5 |
+| Trên mỗi node luôn có gì? | `kubelet`, `containerd`, `kube-proxy` | 5 |
+| Pod là gì, khác container thế nào? | Vỏ bọc một hoặc vài container, có một IP. K8s quản lý Pod, không quản lý container lẻ | 6 |
+| Đọc tên Pod `nginx-demo-68b554c7c6-ctw89` thế nào? | Deployment - mã ReplicaSet - 5 ký tự ngẫu nhiên | 7 |
+| Deployment, ReplicaSet, Pod liên quan thế nào? | Deployment tạo ReplicaSet, ReplicaSet giữ đủ số Pod | 1, 18 |
+| Service tìm Pod bằng cách nào? | Theo nhãn: `selector app=nginx-demo` khớp nhãn trên Pod | 15, 12 |
+| Truy cập Pod thế nào? | Người dùng: qua Service (NodePort `127.0.0.1:8083`). Gỡ lỗi: `port-forward`, `exec`. Trong cụm: tên Service `http://nginx-demo` | 10, 11 |
+| Sao không gọi thẳng IP Pod? | Chỉ dùng được trong cụm, và đổi mỗi khi Pod tạo lại | 10 |
+| Vì sao phải `kind load docker-image`? | Node có kho image riêng, không thấy image của Docker máy | 16 |
+| Container chết, Pod bị xóa, node chết: K8s làm gì? | Chạy lại container / tạo Pod mới / chuyển Pod sang node khác | 22 |
 
-| Phần | Nghĩa |
+---
+
+# Phần 7. Kiến thức nền (đọc sau)
+
+Vì sao cần K8s, tự phục hồi khi có sự cố, lỗi hay gặp.
+
+---
+
+## 21. Docker còn thiếu gì, K8s làm gì
+
+| Docker một mình (LENH-DOCKER mục 15) | Kubernetes |
 |---|---|
-| `endpointslices` | Danh sách địa chỉ thật (IP Pod) phía sau một Service |
-| `-l kubernetes.io/service-name=nginx-demo` | Chỉ lấy của Service `nginx-demo` |
-
-```text
-NAME               ADDRESSTYPE   PORTS   ENDPOINTS     AGE
-nginx-demo-7v5pk   IPv4          80      10.244.0.14   5h42m
-```
-
-| Cột | Nghĩa |
-|---|---|
-| `ENDPOINTS` | IP các Pod đang nhận request. Ở đây đúng IP của Pod duy nhất |
-| `PORTS` | Cổng trên Pod |
-
-Trống thì nghĩa là Service không tìm được Pod nào: kiểm tra `selector` của Service có khớp nhãn Pod không, và Pod đã `Running` chưa.
+| Container bị xóa thì không ai tạo lại | Luôn giữ đúng số Pod đã khai báo. Thiếu là tạo bù |
+| Muốn 2 bản thì mỗi bản một cổng, không có địa chỉ chung | Một **Service** làm địa chỉ chung, tự chia request cho các Pod |
+| Mọi thứ nằm trên một máy | Một cụm gồm nhiều máy (node). Máy chết thì Pod được chuyển sang máy khác |
+| Ra lệnh từng bước: build, run, stop | **Khai báo** trạng thái mong muốn trong file YAML. K8s tự làm cho thực tế khớp với khai báo |
 
 ---
 
-# Phần 6. Tự phục hồi
-
----
-
-## 20. Ba mức sự cố
+## 22. Ba mức sự cố
 
 | Sự cố | Ai xử lý | Kết quả |
 |---|---|---|
@@ -637,22 +678,7 @@ Hai điều cần hiểu:
 
 ---
 
-## 21. So sánh Linux, Docker, Kubernetes
-
-| Tình huống | Linux (systemd) | Docker | Kubernetes |
-|---|---|---|---|
-| Ai trông chương trình | systemd | Docker | kubelet trên từng node, control-plane trông cả cụm |
-| Cách ra lệnh | `systemctl start` | `docker run` / `compose up` | Khai báo YAML, `kubectl apply` |
-| Nginx chết | Mặc định nằm im | Mặc định nằm im | Tự chạy lại container (có sẵn) |
-| Bị xóa | | Không ai tạo lại | Tạo Pod mới |
-| Thêm bản sao | Không | Tự chạy thêm, mỗi bản một cổng | `kubectl scale`, chung địa chỉ qua Service |
-| Máy chết | Dừng hết | Dừng hết | Chuyển Pod sang node khác (cần nhiều node) |
-| Địa chỉ truy cập | `127.0.0.1:8081` | `127.0.0.1:8082` | `127.0.0.1:8083` / `8084`, qua Service |
-| Phải học thêm | | Image, container, compose | Node, Pod, Deployment, Service, YAML, mạng trong cụm |
-
----
-
-## 22. Lỗi hay gặp
+## 23. Lỗi hay gặp
 
 | Hiện tượng | Nguyên nhân | Cách xử lý |
 |---|---|---|
@@ -662,20 +688,3 @@ Hai điều cần hiểu:
 | `curl 127.0.0.1:8083` bị từ chối | Cụm tạo thiếu `--config`, hoặc không có Pod `Running` | Kiểm tra `docker ps` có `8083->30083`; `kubectl get pods` |
 | `ENDPOINTS` của Service trống | `selector` không khớp nhãn Pod | So `kubectl get pods --show-labels` với `selector` trong `service.yaml` |
 | `context was not found` khi dùng `--context kind-nginx-multi` | kubeconfig không còn context của cụm này | `kind export kubeconfig --name nginx-multi` thêm lại. Lệnh này **đổi luôn** cụm hiện tại sang `nginx-multi` |
-
----
-
-## 23. Tự kiểm tra
-
-| Câu hỏi | Trả lời ngắn | Mục |
-|---|---|---|
-| Node là gì? | Một máy trong cụm. Control-plane là bộ não; worker chạy Pod. Trong kind, mỗi node là một container Docker | 2, 5, 6 |
-| Trên mỗi node luôn có gì? | `kubelet`, `containerd`, `kube-proxy` | 6 |
-| Pod là gì, khác container thế nào? | Vỏ bọc một hoặc vài container, có một IP. K8s quản lý Pod, không quản lý container lẻ | 7 |
-| Đọc tên Pod `nginx-demo-68b554c7c6-ctw89` thế nào? | Deployment - mã ReplicaSet - 5 ký tự ngẫu nhiên | 8 |
-| Deployment, ReplicaSet, Pod liên quan thế nào? | Deployment tạo ReplicaSet, ReplicaSet giữ đủ số Pod | 2, 16 |
-| Service tìm Pod bằng cách nào? | Theo nhãn: `selector app=nginx-demo` khớp nhãn trên Pod | 13, 19 |
-| Truy cập Pod thế nào? | Người dùng: qua Service (NodePort `127.0.0.1:8083`). Gỡ lỗi: `port-forward`, `exec`. Trong cụm: tên Service `http://nginx-demo` | 17, 18 |
-| Sao không gọi thẳng IP Pod? | Chỉ dùng được trong cụm, và đổi mỗi khi Pod tạo lại | 17 |
-| Vì sao phải `kind load docker-image`? | Node có kho image riêng, không thấy image của Docker máy | 14 |
-| Container chết, Pod bị xóa, node chết: K8s làm gì? | Chạy lại container / tạo Pod mới / chuyển Pod sang node khác | 20 |
